@@ -17,6 +17,11 @@ import javax.inject.Singleton
 @InstallIn(SingletonComponent::class)
 @Module
 object DataSourceModule {
+    
+    @Singleton
+    @Provides
+    fun provideErrorHandler(): ErrorHandlerImpl = ErrorHandlerImpl()
+
     @Singleton
     @Provides
     fun provideCharactersRemoteDataSource(

@@ -1,4 +1,4 @@
-package com.ecomcorex.client.domain.common
+package com.yahya.yassirtechnicalchallenge.domain.base
 
 import com.yahya.yassirtechnicalchallenge.domain.extensions.ValidationExtension
 

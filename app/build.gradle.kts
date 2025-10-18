@@ -5,7 +5,7 @@ plugins {
     alias(libs.plugins.kotlin.serialization)
     alias(libs.plugins.kapt)
     alias(libs.plugins.parcelize)
-    //alias(libs.plugins.hilt)
+    alias(libs.plugins.hilt)
 }
 
 android {
@@ -59,14 +59,29 @@ dependencies {
     implementation(libs.androidx.compose.material3)
     
     // Hilt
-    //implementation(libs.hilt.android)
+    implementation(libs.hilt.android)
     implementation(libs.hilt.navigation.compose)
-    //kapt(libs.hilt.android.compiler)
+    kapt(libs.hilt.android.compiler)
     kapt(libs.hilt.compiler)
 
+    // Navigation Compose
+    implementation(libs.navigation.compose)
+
+    // Paging Compose
+    implementation(libs.paging.compose)
+    implementation(libs.paging.runtime)
+
+    // Glide for Compose
     implementation(libs.glide)
+    implementation(libs.glide.compose)
 
     testImplementation(libs.junit)
+    testImplementation(libs.mockk)
+
+    testImplementation(libs.coroutines.test)
+
+    testImplementation(libs.turbine)
+    testImplementation(libs.arch.core.testing)
     androidTestImplementation(libs.androidx.junit)
     androidTestImplementation(libs.androidx.espresso.core)
     androidTestImplementation(platform(libs.androidx.compose.bom))

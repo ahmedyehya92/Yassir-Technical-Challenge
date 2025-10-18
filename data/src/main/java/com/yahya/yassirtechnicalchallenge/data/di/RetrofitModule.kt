@@ -16,6 +16,18 @@ import javax.inject.Singleton
 @InstallIn(SingletonComponent::class)
 @Module
 object RetrofitModule {
+    
+    @Singleton
+    @Provides
+    @RickAndMortyApi
+    fun provideOkHttpClient(): OkHttpClient {
+        return OkHttpClient.Builder()
+            .addInterceptor(okhttp3.logging.HttpLoggingInterceptor().apply {
+                level = okhttp3.logging.HttpLoggingInterceptor.Level.BODY
+            })
+            .build()
+    }
+
     @Singleton
     @Provides
     @RickAndMortyApi

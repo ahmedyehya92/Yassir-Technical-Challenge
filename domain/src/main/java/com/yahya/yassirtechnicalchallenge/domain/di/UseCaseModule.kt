@@ -1,6 +1,6 @@
 package com.yahya.yassirtechnicalchallenge.domain.di
 
-import com.ecomcorex.client.data.features.orders_list.repository.CharactersListRepositoryImpl
+import com.yahya.yassirtechnicalchallenge.data.features.caharacters_list.repository.CharactersListRepositoryImpl
 import com.yahya.yassirtechnicalchallenge.domain.features.characters_list.GetCharactersUseCase
 import dagger.Module
 import dagger.Provides

@@ -1,12 +1,12 @@
 package com.yahya.yassirtechnicalchallenge.data.di
 
-import com.ecomcorex.client.data.features.orders_list.repository.CharactersListRepositoryImpl
-import com.ecomcorex.client.data.features.orders_list.repository.ICharactersListRepository
+import com.yahya.yassirtechnicalchallenge.data.features.caharacters_list.repository.CharactersListRepositoryImpl
+import com.yahya.yassirtechnicalchallenge.data.features.caharacters_list.repository.ICharactersListRepository
 import com.yahya.yassirtechnicalchallenge.data.features.caharacters_list.datasource.paging.CharactersPagingSource
+import com.yahya.yassirtechnicalchallenge.data.features.caharacters_list.datasource.remote.ICharactersRemoteDataSource
 import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
-import dagger.hilt.android.qualifiers.ApplicationContext
 import dagger.hilt.components.SingletonComponent
 import javax.inject.Singleton
 
@@ -17,7 +17,9 @@ object RepositoryModule {
     @Provides
     fun provideCharactersListRepository(
         charactersPagingSource: CharactersPagingSource,
+        remoteDataSource: ICharactersRemoteDataSource
     ): ICharactersListRepository = CharactersListRepositoryImpl(
         charactersPagingSource = charactersPagingSource,
+        remoteDataSource = remoteDataSource
     )
 }

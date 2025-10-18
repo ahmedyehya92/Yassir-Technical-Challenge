@@ -1,4 +1,4 @@
-package com.ecomcorex.client.domain.common
+package com.yahya.yassirtechnicalchallenge.domain.base
 
 sealed class ValidationResult<out T, out E> {
     data class Success<T>(val data: T) : ValidationResult<T, Nothing>()

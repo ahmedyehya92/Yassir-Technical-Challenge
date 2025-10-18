@@ -1,6 +1,6 @@
 package com.yahya.yassirtechnicalchallenge.domain.extensions
 
-import com.ecomcorex.client.domain.common.ValidationResult
+import com.yahya.yassirtechnicalchallenge.domain.base.ValidationResult
 import com.yahya.yassirtechnicalchallenge.data.network.ErrorEntity
 
 interface ValidationExtension {
