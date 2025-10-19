@@ -4,6 +4,7 @@ import androidx.arch.core.executor.testing.InstantTaskExecutorRule
 import androidx.paging.PagingData
 import com.yahya.yassirtechnicalchallenge.data.features.caharacters_list.ui_models.CharacterModel
 import com.yahya.yassirtechnicalchallenge.domain.base.UseCaseResult
+import com.yahya.yassirtechnicalchallenge.domain.extensions.ErrorResourceProvider
 import com.yahya.yassirtechnicalchallenge.domain.features.characters_list.GetCharactersUseCase
 import com.yahya.yassirtechnicalchallenge.domain.features.characters_list.SearchCharactersUseCase
 import io.mockk.coEvery
@@ -34,12 +35,14 @@ class CharactersViewModelTest {
     private lateinit var viewModel: CharactersViewModel
     private lateinit var getCharactersUseCase: GetCharactersUseCase
     private lateinit var searchCharactersUseCase: SearchCharactersUseCase
+    private lateinit var errorProvider: ErrorResourceProvider
 
     @Before
     fun setup() {
         Dispatchers.setMain(testDispatcher)
         getCharactersUseCase = mockk()
         searchCharactersUseCase = mockk()
+        errorProvider = mockk(relaxed = true)
     }
 
     @After
@@ -54,7 +57,7 @@ class CharactersViewModelTest {
         coEvery { getCharactersUseCase() } returns UseCaseResult.Success(mockPagingData)
 
         // When
-        viewModel = CharactersViewModel(getCharactersUseCase, searchCharactersUseCase)
+        viewModel = CharactersViewModel(getCharactersUseCase, searchCharactersUseCase, errorProvider)
         advanceUntilIdle()
 
         // Then
@@ -72,7 +75,7 @@ class CharactersViewModelTest {
         coEvery { getCharactersUseCase() } returns UseCaseResult.Success(mockPagingData)
 
         // When
-        viewModel = CharactersViewModel(getCharactersUseCase, searchCharactersUseCase)
+        viewModel = CharactersViewModel(getCharactersUseCase, searchCharactersUseCase, errorProvider)
         advanceUntilIdle()
 
         // Then
@@ -86,7 +89,7 @@ class CharactersViewModelTest {
         coEvery { getCharactersUseCase() } returns UseCaseResult.Success(mockPagingData)
 
         // When
-        viewModel = CharactersViewModel(getCharactersUseCase, searchCharactersUseCase)
+        viewModel = CharactersViewModel(getCharactersUseCase, searchCharactersUseCase, errorProvider)
         advanceUntilIdle()
 
         // Then
@@ -102,7 +105,7 @@ class CharactersViewModelTest {
         coEvery { getCharactersUseCase() } returns UseCaseResult.ValidationError(null)
 
         // When
-        viewModel = CharactersViewModel(getCharactersUseCase, searchCharactersUseCase)
+        viewModel = CharactersViewModel(getCharactersUseCase, searchCharactersUseCase, errorProvider)
         advanceUntilIdle()
 
         // Then
@@ -116,7 +119,7 @@ class CharactersViewModelTest {
         // Given
         val mockPagingData = flowOf(PagingData.empty<CharacterModel>())
         coEvery { getCharactersUseCase() } returns UseCaseResult.Success(mockPagingData)
-        viewModel = CharactersViewModel(getCharactersUseCase, searchCharactersUseCase)
+        viewModel = CharactersViewModel(getCharactersUseCase, searchCharactersUseCase, errorProvider)
         advanceUntilIdle()
 
         // When
@@ -133,7 +136,7 @@ class CharactersViewModelTest {
         val mockPagingData = flowOf(PagingData.empty<CharacterModel>())
         coEvery { getCharactersUseCase() } returns UseCaseResult.Success(mockPagingData)
         coEvery { searchCharactersUseCase("Rick") } returns UseCaseResult.Success(mockPagingData)
-        viewModel = CharactersViewModel(getCharactersUseCase, searchCharactersUseCase)
+        viewModel = CharactersViewModel(getCharactersUseCase, searchCharactersUseCase, errorProvider)
         advanceUntilIdle()
 
         // Set search active first
@@ -160,7 +163,7 @@ class CharactersViewModelTest {
         coEvery { getCharactersUseCase() } returns UseCaseResult.Success(mockPagingData)
         coEvery { searchCharactersUseCase(query) } returns UseCaseResult.Success(mockPagingData)
 
-        viewModel = CharactersViewModel(getCharactersUseCase, searchCharactersUseCase)
+        viewModel = CharactersViewModel(getCharactersUseCase, searchCharactersUseCase, errorProvider)
         advanceUntilIdle()
 
         // When
@@ -173,12 +176,13 @@ class CharactersViewModelTest {
     }
 
     @Test
-    fun `search with blank query should call getCharacters`() = runTest {
+    fun `search with blank query should call searchCharactersUseCase`() = runTest {
         // Given
         val mockPagingData = flowOf(PagingData.empty<CharacterModel>())
         coEvery { getCharactersUseCase() } returns UseCaseResult.Success(mockPagingData)
+        coEvery { searchCharactersUseCase("") } returns UseCaseResult.Success(mockPagingData)
 
-        viewModel = CharactersViewModel(getCharactersUseCase, searchCharactersUseCase)
+        viewModel = CharactersViewModel(getCharactersUseCase, searchCharactersUseCase, errorProvider)
         advanceUntilIdle()
 
         // When
@@ -186,18 +190,20 @@ class CharactersViewModelTest {
         advanceUntilIdle()
 
         // Then
-        coVerify(atLeast = 2) { getCharactersUseCase() } // Initial + after empty search
+        coVerify { searchCharactersUseCase("") } // Empty query now goes through searchCharactersUseCase
     }
 
     @Test
-    fun `search validation error should set error message`() = runTest {
+    fun `search validation error should keep previous state`() = runTest {
         // Given
-        val query = "NonExistent"
+        val query = "ThisIsAVeryLongQueryThatExceedsMaxLength"
         val mockPagingData = flowOf(PagingData.empty<CharacterModel>())
         coEvery { getCharactersUseCase() } returns UseCaseResult.Success(mockPagingData)
-        coEvery { searchCharactersUseCase(query) } returns UseCaseResult.ValidationError(null)
+        coEvery { searchCharactersUseCase(query) } returns UseCaseResult.ValidationError(
+            com.yahya.yassirtechnicalchallenge.domain.features.characters_list.SearchCharacterError.LongQuery
+        )
 
-        viewModel = CharactersViewModel(getCharactersUseCase, searchCharactersUseCase)
+        viewModel = CharactersViewModel(getCharactersUseCase, searchCharactersUseCase, errorProvider)
         advanceUntilIdle()
 
         // When
@@ -206,7 +212,7 @@ class CharactersViewModelTest {
 
         // Then
         val state = viewModel.viewState.value
-        assertEquals("Search failed", state.error)
+        assertNull(state.error) // Error should remain null as we keep previous state
         assertFalse(state.isLoading)
     }
 
@@ -218,7 +224,7 @@ class CharactersViewModelTest {
         coEvery { getCharactersUseCase() } returns UseCaseResult.Success(mockPagingData)
         coEvery { searchCharactersUseCase(query) } returns UseCaseResult.Success(mockPagingData)
 
-        viewModel = CharactersViewModel(getCharactersUseCase, searchCharactersUseCase)
+        viewModel = CharactersViewModel(getCharactersUseCase, searchCharactersUseCase, errorProvider)
         advanceUntilIdle()
 
         // When - trigger search multiple times quickly

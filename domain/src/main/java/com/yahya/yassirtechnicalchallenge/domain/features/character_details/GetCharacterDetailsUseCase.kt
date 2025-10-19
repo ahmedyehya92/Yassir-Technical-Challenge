@@ -15,3 +15,4 @@ class GetCharacterDetailsUseCase @Inject constructor(
     }
 }
 
+

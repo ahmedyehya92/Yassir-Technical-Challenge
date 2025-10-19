@@ -2,9 +2,12 @@ package com.yahya.yassirtechnicalchallenge.ui.features.characters_list
 
 import androidx.lifecycle.viewModelScope
 import com.yahya.yassirtechnicalchallenge.domain.base.UseCaseResult
+import com.yahya.yassirtechnicalchallenge.domain.extensions.ErrorResourceProvider
 import com.yahya.yassirtechnicalchallenge.domain.features.characters_list.GetCharactersUseCase
+import com.yahya.yassirtechnicalchallenge.domain.features.characters_list.SearchCharacterError
 import com.yahya.yassirtechnicalchallenge.domain.features.characters_list.SearchCharactersUseCase
 import com.yahya.yassirtechnicalchallenge.ui.base.BaseViewModel
+import com.yahya.yassirtechnicalchallenge.utils.toErrorMessage
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.Job
@@ -20,7 +23,8 @@ import javax.inject.Inject
 @HiltViewModel
 class CharactersViewModel @Inject constructor(
     private val getCharactersUseCase: GetCharactersUseCase,
-    private val searchCharactersUseCase: SearchCharactersUseCase
+    private val searchCharactersUseCase: SearchCharactersUseCase,
+    private val errorProvider: ErrorResourceProvider
 ) : BaseViewModel<CharactersContract.Event, CharactersContract.State, CharactersContract.Effect>() {
 
     private var searchJob: Job? = null
@@ -39,14 +43,17 @@ class CharactersViewModel @Inject constructor(
             is CharactersContract.Event.GetCharacters -> {
                 getCharacters()
             }
+
             is CharactersContract.Event.OnSearchQueryChanged -> {
                 handleSearchQuery(event.query)
             }
+
             is CharactersContract.Event.OnSearchClicked -> {
                 setState { copy(isSearchActive = true) }
             }
+
             is CharactersContract.Event.OnSearchDismissed -> {
-                setState { 
+                setState {
                     copy(
                         isSearchActive = false,
                         searchQuery = ""
@@ -60,7 +67,7 @@ class CharactersViewModel @Inject constructor(
     private fun getCharacters() {
         viewModelScope.launch {
             setState { copy(isLoading = true, error = null) }
-            
+
             when (val result = getCharactersUseCase()) {
                 is UseCaseResult.Success -> {
                     setState {
@@ -71,6 +78,7 @@ class CharactersViewModel @Inject constructor(
                         )
                     }
                 }
+
                 is UseCaseResult.ValidationError -> {
                     setState {
                         copy(
@@ -85,26 +93,21 @@ class CharactersViewModel @Inject constructor(
 
     private fun handleSearchQuery(query: String) {
         setState { copy(searchQuery = query) }
-        
+
         // Cancel previous search job
         searchJob?.cancel()
-        
+
         // Debounce search to avoid too many API calls
         searchJob = viewModelScope.launch {
             delay(500) // Wait 500ms before searching
-            
-            if (query.isBlank()) {
-                getCharacters()
-            } else {
-                searchCharacters(query)
-            }
+            searchCharacters(query)
         }
     }
 
     private fun searchCharacters(query: String) {
         viewModelScope.launch {
             setState { copy(isLoading = true, error = null) }
-            
+
             when (val result = searchCharactersUseCase(query)) {
                 is UseCaseResult.Success -> {
                     setState {
@@ -115,12 +118,20 @@ class CharactersViewModel @Inject constructor(
                         )
                     }
                 }
+
                 is UseCaseResult.ValidationError -> {
-                    setState {
-                        copy(
-                            isLoading = false,
-                            error = "Search failed"
-                        )
+                    when (result.validationError) {
+                        is SearchCharacterError.LongQuery, is SearchCharacterError.EmptyQuery -> {
+                            /**
+                             * for showing error message related
+                             * with a specific validation error -> result.validationError.toErrorMessage(errorProvider)
+                            **/
+
+                            /**
+                            *  When query is empty or too long, keep the previous result
+                            **/
+                            setState { copy(isLoading = false) }
+                        }
                     }
                 }
             }

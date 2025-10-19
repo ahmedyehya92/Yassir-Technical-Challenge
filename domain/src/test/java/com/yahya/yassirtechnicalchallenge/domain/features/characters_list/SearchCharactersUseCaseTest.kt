@@ -72,18 +72,19 @@ class SearchCharactersUseCaseTest {
     }
 
     @Test
-    fun `invoke with empty query should still call repository`() = runTest {
+    fun `invoke with empty query should return all characters`() = runTest {
         // Given
         val query = ""
         val mockPagingData = flowOf(PagingData.empty<CharacterModel>())
-        coEvery { repository.searchCharacters(query) } returns mockPagingData
+        coEvery { repository.getPagingCharacters() } returns mockPagingData
 
         // When
         val result = useCase(query)
 
         // Then
         assertTrue(result is UseCaseResult.Success)
-        coVerify { repository.searchCharacters(query) }
+        coVerify { repository.getPagingCharacters() }
     }
 }
+
 

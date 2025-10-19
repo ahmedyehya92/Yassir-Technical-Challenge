@@ -12,6 +12,9 @@ A modern Android application built with Kotlin and Jetpack Compose that displays
   - Species
   - Status with color indicator (Alive/Dead/Unknown)
 - ✅ Search functionality to filter characters by name
+  - Input validation (max 20 characters)
+  - Empty query returns all characters
+  - Debounced search (500ms delay)
 - ✅ Pull-to-refresh support
 - ✅ Error handling with retry mechanism
 - ✅ Empty state handling
@@ -36,15 +39,22 @@ The app follows **Clean Architecture** principles with three distinct layers:
 - **ViewModels**: MVI (Model-View-Intent) pattern using BaseViewModel
 - **Navigation**: Jetpack Navigation Compose
 - **State Management**: StateFlow and Compose State
-- **Dependency Injection**: Hilt
+- **Dependency Injection**: Hilt with AppModule for error provider
+- **Error Handling**: AndroidErrorResourceProvider for user-friendly error messages
+- **Utilities**: Validation error extensions for domain-to-UI error mapping
 
 ### Domain Layer (`domain` module)
 - **Use Cases**: Business logic encapsulation
   - `GetCharactersUseCase`: Fetch paginated characters
-  - `SearchCharactersUseCase`: Search characters by name
+  - `SearchCharactersUseCase`: Search characters by name with validation (max 20 chars)
   - `GetCharacterDetailsUseCase`: Fetch character details
 - **Models**: Domain entities
 - **Repository Interfaces**: Define data operations contracts
+- **Validation**: 
+  - `IValidationError`: Base interface for validation errors
+  - `SearchCharacterError`: Sealed interface for search validation errors
+- **Extensions**: 
+  - `ErrorResourceProvider`: Interface for providing error resources
 
 ### Data Layer (`data` module)
 - **Repositories**: Implementation of domain repository interfaces
@@ -84,8 +94,12 @@ The app follows **Clean Architecture** principles with three distinct layers:
 
 ### Testing
 - **JUnit**: 4.13.2
-- **Espresso**: UI testing
-- **MockK**: Mocking framework (ready for unit tests)
+- **MockK**: Mocking framework for unit tests
+- **Coroutines Test**: Testing coroutines with runTest
+
+### Resources
+- **String Resources**: Localized error messages (network errors, validation errors, timeout, etc.)
+- **Material Design**: Colors, typography, and theme following Material Design 3
 
 ## 📂 Project Structure
 
@@ -95,6 +109,11 @@ YassirTechnicalChallenge/
 │   ├── src/main/java/.../
 │   │   ├── MainActivity.kt                # Entry point
 │   │   ├── YassirApplication.kt          # Application class with Hilt
+│   │   ├── di/                           # Dependency Injection
+│   │   │   └── AppModule.kt              # App-level Hilt module
+│   │   ├── utils/                        # Utility classes
+│   │   │   ├── AndroidErrorResourceProvider.kt  # Error resource provider
+│   │   │   └── ValidationErrorExtensions.kt     # Validation extensions
 │   │   └── ui/
 │   │       ├── base/                     # Base classes
 │   │       │   └── BaseViewModel.kt      # MVI base ViewModel
@@ -116,11 +135,14 @@ YassirTechnicalChallenge/
 │   ├── src/main/java/.../
 │   │   ├── base/                        # Base classes
 │   │   │   ├── UseCaseResult.kt
-│   │   │   └── IValidationError.kt
+│   │   │   ├── IValidationError.kt
+│   │   │   └── ValidationResult.kt
+│   │   ├── extensions/                  # Domain extensions
+│   │   │   └── ErrorResourceProvider.kt # Error resource interface
 │   │   └── features/
 │   │       ├── characters_list/
 │   │       │   ├── GetCharactersUseCase.kt
-│   │       │   └── SearchCharactersUseCase.kt
+│   │       │   └── SearchCharactersUseCase.kt  # With validation
 │   │       └── character_details/
 │   │           └── GetCharacterDetailsUseCase.kt
 │   └── build.gradle.kts
@@ -220,14 +242,26 @@ YassirTechnicalChallenge/
 - **Why**: Modern asynchronous programming for Android
 - **Benefit**: Cleaner code, better lifecycle management, and cancellation support
 
+### 9. Domain-Driven Validation
+- **Why**: Validation logic belongs in domain layer, not UI
+- **Benefit**: Reusable validation, testable business rules, and type-safe error handling
+
+### 10. Error Resource Provider Pattern
+- **Why**: Decoupling domain errors from Android resources
+- **Benefit**: Domain layer stays pure Kotlin, errors can be tested independently
+
 ## 🧪 Testing
 
-The project structure supports comprehensive testing:
+The project includes comprehensive unit tests:
 
-### Unit Tests (Planned/Ready)
+### Unit Tests
 - **Domain Layer**: Use case testing with MockK
-- **ViewModel Tests**: State and event handling
-- **Repository Tests**: Data operations
+  - `GetCharactersUseCaseTest`: Pagination testing
+  - `SearchCharactersUseCaseTest`: Search validation testing (empty query, long query)
+  - `GetCharacterDetailsUseCaseTest`: Character details fetching
+- **ViewModel Tests**: State and event handling with error provider mocking
+  - `CharactersViewModelTest`: Complete test coverage for search, validation, and state management
+- **Repository Tests**: Data operations (in data module)
 
 ### UI Tests (Planned/Ready)
 - **Compose UI Tests**: Screen interactions
@@ -255,12 +289,12 @@ The app uses the [Rick and Morty API](https://rickandmortyapi.com/):
 2. **Favorites**: Save favorite characters locally
 3. **Filters**: Filter by status, species, gender
 4. **Dark Theme**: Proper dark mode support
-5. **Unit Tests**: Comprehensive test coverage
-6. **UI Tests**: End-to-end testing
-7. **Performance**: Image placeholder, shimmer effects
-8. **Accessibility**: TalkBack support, content descriptions
-9. **Analytics**: Track user interactions
-10. **Error Recovery**: Better error messages and retry strategies
+5. **UI Tests**: End-to-end Compose UI testing
+6. **Performance**: Image placeholder, shimmer loading effects
+7. **Accessibility**: Enhanced TalkBack support, content descriptions
+8. **Analytics**: Track user interactions and behavior
+9. **Advanced Error UI**: Toast/Snackbar messages for specific validation errors
+10. **Multi-language Support**: Additional locales beyond English
 
 ## 📄 License
 
